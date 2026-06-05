@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Website Bajar - Premium Website Store</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Firebase SDK (Live Updates ke liye) -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+    <style>
+        /* --- CSS Variables --- */
+        :root {
+            --bg-color: #f4f7fe;
+            --text-color: #1a1a2e;
+            --card-bg: rgba(255, 255, 255, 0.7);
+            --nav-bg: rgba(255, 255, 255, 0.85);
+            --border-color: rgba(0, 0, 0, 0.1);
+            --primary-gradient: linear-gradient(135deg, #FF416C, #FF4B2B);
+            --secondary-gradient: linear-gradient(135deg, #4776E6, #8E54E9);
+            --button-gradient: linear-gradient(135deg, #00c6ff, #0072ff);
+            --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.15);
+            --modal-bg: #ffffff;
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #0f172a;
+            --text-color: #ffffff;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --nav-bg: rgba(15, 23, 42, 0.85);
+            --border-color: rgba(255, 255, 255, 0.1);
+            --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+            --modal-bg: #1e293b;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; transition: background 0.3s, color 0.3s; }
+        body { background-color: var(--bg-color); color: var(--text-color); overflow-x: hidden; }
+
+        .glass { background: var(--card-bg); backdrop-filter: blur(12px); border: 1px solid var(--border-color); box-shadow: var(--glass-shadow); }
+
+        /* --- Navbar --- */
+        nav { position: fixed; top: 0; width: 100%; height: 70px; display: flex; justify-content: space-between; align-items: center; padding: 0 5%; z-index: 1000; background: var(--nav-bg); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border-color); }
+        .logo-container { display: flex; align-items: center; gap: 10px; }
+        .logo { font-size: 24px; font-weight: 700; background: var(--primary-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        
+        /* New Admin Button Design */
+        .admin-nav-btn { background: white; color: #1a1a2e; width: 35px; height: 35px; border-radius: 50%; display: flex; justify-content: center; align-items: center; border: none; box-shadow: 0 4px 10px rgba(0,0,0,0.1); cursor: pointer; font-size: 16px; }
+        .admin-nav-btn:hover { background: #f0f0f0; transform: scale(1.1); }
+
+        .nav-icons i { font-size: 22px; margin-left: 20px; cursor: pointer; }
+        
+        /* --- Hero --- */
+        .hero { margin-top: 90px; padding: 0 5%; height: 250px; }
+        .banner { width: 100%; height: 100%; border-radius: 20px; background: var(--secondary-gradient); display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; color: white; box-shadow: var(--glass-shadow); padding: 20px;}
+        .banner h1 { font-size: 32px; margin-bottom: 10px; }
+
+        /* --- Categories --- */
+        .categories-wrapper { margin: 30px 5%; display: flex; overflow-x: auto; gap: 15px; padding-bottom: 10px; }
+        .categories-wrapper::-webkit-scrollbar { height: 4px; }
+        .categories-wrapper::-webkit-scrollbar-thumb { background: #8E54E9; border-radius: 10px; }
+        .category-chip { padding: 10px 20px; border-radius: 30px; font-weight: 600; cursor: pointer; white-space: nowrap; font-size: 14px;}
+        .category-chip:hover, .category-chip.active { background: var(--primary-gradient); color: white; border: none; }
+
+        /* --- Product Grid --- */
+        .products-section { padding: 10px 5% 50px 5%; min-height: 50vh;}
+        .section-title { margin-bottom: 20px; font-size: 22px; border-bottom: 2px solid var(--border-color); padding-bottom: 10px;}
+        .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+        
+        .product-card { border-radius: 15px; padding: 15px; position: relative; }
+        .product-img { width: 100%; height: 180px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: white; font-size: 40px; margin-bottom: 15px; position: relative; background-size: cover; background-position: center; background-repeat: no-repeat; }
+        
+        .bg-1 { background: var(--primary-gradient); }
+        .bg-2 { background: var(--secondary-gradient); }
+        .bg-3 { background: linear-gradient(135deg, #11998e, #38ef7d); }
+
+        .tag { position: absolute; top: 10px; left: 10px; background: rgba(0,0,0,0.7); color: white; padding: 3px 10px; border-radius: 5px; font-size: 11px; }
+        .product-title { font-size: 16px; font-weight: 700; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
+        .product-price { font-size: 18px; font-weight: 700; color: #FF416C; margin-bottom: 15px; }
+        .old-price { font-size:12px; color:gray; text-decoration:line-through; margin-left: 5px;}
+        
+        .card-buttons { display: flex; gap: 10px; }
+        .btn { flex: 1; padding: 10px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; color: white; text-align: center; font-size: 13px;}
+        .btn-demo { background: var(--button-gradient); }
+        .btn-buy { background: var(--primary-gradient); }
+
+        .whatsapp-float { position: fixed; bottom: 20px; right: 20px; background: #25D366; color: white; width: 55px; height: 55px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; box-shadow: 0px 4px 10px rgba(0,0,0,0.3); cursor: pointer; z-index: 900; }
+
+        /* --- Modals --- */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 2000; justify-content: center; align-items: center; backdrop-filter: blur(5px); }
+        .modal-content { background: var(--modal-bg); color: var(--text-color); width: 95%; max-width: 550px; padding: 25px; border-radius: 15px; position: relative; max-height: 90vh; overflow-y: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        
+        .back-btn { display: inline-flex; align-items: center; gap: 8px; background: #4776E6; color: white; border: none; padding: 8px 15px; border-radius: 8px; cursor: pointer; font-weight: 600; margin-bottom: 15px;}
+        .modal-title { font-size: 20px; margin-bottom: 15px; font-weight: 700; border-bottom: 2px solid var(--border-color); padding-bottom: 10px;}
+        
+        /* Form & Inputs */
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 13px; margin-bottom: 5px; font-weight: 600;}
+        .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); outline: none; font-size: 14px;}
+        .submit-btn { width: 100%; padding: 12px; background: var(--primary-gradient); color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 5px; }
+
+        /* --- Admin Tabs Design --- */
+        .admin-tabs { display: flex; gap: 5px; margin-bottom: 20px; border-bottom: 2px solid var(--border-color); padding-bottom: 10px; overflow-x: auto;}
+        .admin-tab { padding: 8px 15px; background: var(--bg-color); border: none; border-radius: 5px; cursor: pointer; font-weight: 600; font-size: 13px; white-space: nowrap; color: var(--text-color);}
+        .admin-tab.active { background: var(--primary-gradient); color: white; }
+        .admin-section { display: none; }
+        .admin-section.active { display: block; }
+
+        /* Order Box */
+        .order-box { border: 1px solid var(--border-color); padding: 10px; border-radius: 8px; margin-bottom: 10px; background: var(--bg-color); }
+        .order-box h4 { color: #FF416C; margin-bottom: 5px;}
+        .order-box p { font-size: 12px; margin-bottom: 3px; line-height: 1.4;}
+
+        /* Image Preview Box */
+        #imgPreviewBox { width: 100%; height: 150px; border-radius: 8px; border: 2px dashed var(--border-color); display: flex; align-items: center; justify-content: center; margin-bottom: 10px; background-size: cover; background-position: center; color: gray;}
+
+        @media (max-width: 768px) {
+            .hero { height: auto; padding-bottom: 20px;}
+            .banner h1 { font-size: 24px; }
+            .admin-tabs { flex-wrap: nowrap; overflow-x: scroll; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Main Navigation -->
+    <nav>
+        <div class="logo-container">
+            <div class="logo">WebBajar</div>
+            <!-- Chota Gol Safed Admin Button -->
+            <button id="openAdminBtn" class="admin-nav-btn" title="Admin Panel"><i class="fas fa-user-shield"></i></button>
+        </div>
+        <div class="nav-icons">
+            <i class="fas fa-moon" id="theme-toggle" title="Change Theme"></i>
+        </div>
+    </nav>
+
+    <!-- Hero Banner -->
+    <header class="hero">
+        <div class="banner">
+            <h1>Premium Website Store</h1>
+            <p>Ready-to-use Colourful Templates</p>
+        </div>
+    </header>
+
+    <!-- Horizontal Categories -->
+    <div class="categories-wrapper" id="categoryWrapper">
+        <div class="category-chip glass active" onclick="filterCategory('All')">All Templates</div>
+        <div class="category-chip glass" onclick="filterCategory('E-commerce')">E-commerce</div>
+        <div class="category-chip glass" onclick="filterCategory('Portfolio')">Portfolio</div>
+        <div class="category-chip glass" onclick="filterCategory('Real Estate')">Real Estate</div>
+        <div class="category-chip glass" onclick="filterCategory('Restaurant')">Restaurant</div>
+    </div>
+
+    <!-- Products Grid -->
+    <section class="products-section">
+        <h2 class="section-title">Latest Templates <span id="syncStatus" style="font-size:12px; color:green; font-weight:normal; margin-left:10px;"></span></h2>
+        <div class="product-grid" id="productGrid">
+            <!-- Products injected via JS -->
+        </div>
+    </section>
+
+    <!-- WhatsApp Support -->
+    <div class="whatsapp-float"><i class="fab fa-whatsapp"></i></div>
+
+
+    <!-- ==========================================
+         MODALS (ADMIN & CHECKOUT)
+    =========================================== -->
+
+    <!-- 1. ADMIN PANEL MODAL -->
+    <div class="modal-overlay" id="adminModal">
+        <div class="modal-content">
+            <button class="back-btn" onclick="closeModal('adminModal')"><i class="fas fa-arrow-left"></i> Back</button>
+            <h2 class="modal-title">Admin Dashboard</h2>
+            
+            <!-- Admin Tabs -->
+            <div class="admin-tabs">
+                <button class="admin-tab active" onclick="switchAdminTab('addWebTab')">Add Poster/Web</button>
+                <button class="admin-tab" onclick="switchAdminTab('ordersTab')">All Orders</button>
+                <button class="admin-tab" onclick="switchAdminTab('settingsTab')">Settings & Live</button>
+            </div>
+
+            <!-- Tab 1: Add Website / Poster -->
+            <div id="addWebTab" class="admin-section active">
+                <form id="addWebsiteForm">
+                    <div class="form-group">
+                        <label>Upload Poster / Preview Image</label>
+                        <div id="imgPreviewBox">No Image Selected</div>
+                        <input type="file" id="addImage" accept="image/*" style="padding: 5px;">
+                    </div>
+                    <div class="form-group">
+                        <label>Website Title</label>
+                        <input type="text" id="addTitle" placeholder="e.g. Food Store" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Category Tag</label>
+                        <select id="addCategory" required>
+                            <option value="E-commerce">E-commerce</option>
+                            <option value="Portfolio">Portfolio</option>
+                            <option value="Real Estate">Real Estate</option>
+                            <option value="Restaurant">Restaurant</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div style="display:flex; gap:10px;">
+                        <div class="form-group" style="flex:1;">
+                            <label>Old Price (₹)</label>
+                            <input type="number" id="addOldPrice" placeholder="5000">
+                        </div>
+                        <div class="form-group" style="flex:1;">
+                            <label>New Price (₹)</label>
+                            <input type="number" id="addNewPrice" placeholder="1999" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Demo Link</label>
+                        <input type="url" id="addPreview" placeholder="https://..." required>
+                    </div>
+                    <div class="form-group">
+                        <label>Payment Link</label>
+                        <input type="url" id="addPayLink" placeholder="https://..." required>
+                    </div>
+                    <button type="submit" class="submit-btn"><i class="fas fa-upload"></i> Publish</button>
+                </form>
+            </div>
+
+            <!-- Tab 2: All Orders -->
+            <div id="ordersTab" class="admin-section">
+                <h3>Customer Requests</h3>
+                <div id="ordersContainer" style="margin-top:15px; max-height: 300px; overflow-y: auto;">
+                    <!-- Orders Here -->
+                </div>
+            </div>
+
+            <!-- Tab 3: Settings (PIN & Firebase Live) -->
+            <div id="settingsTab" class="admin-section">
+                <div class="form-group">
+                    <label style="color:red;">Change Admin PIN</label>
+                    <input type="text" id="newAdminPin" placeholder="Enter new PIN">
+                    <button type="button" onclick="changeAdminPin()" class="submit-btn" style="padding:8px; margin-top:5px; background: #333;">Update PIN</button>
+                </div>
+                <hr style="margin:20px 0; border:1px solid var(--border-color);">
+                <div class="form-group">
+                    <label style="color:blue;">Make Website LIVE (Firebase Setup)</label>
+                    <p style="font-size:11px; color:gray; margin-bottom:5px;">Firebase Config JSON paste karein taaki data sabhi mobile me live update ho.</p>
+                    <textarea id="firebaseConfigInput" rows="5" placeholder='{ "apiKey": "...", "databaseURL": "..." }'></textarea>
+                    <button type="button" onclick="saveFirebaseConfig()" class="submit-btn" style="padding:8px; margin-top:5px; background: #4776E6;">Connect to Live Server</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. CHECKOUT MODAL -->
+    <div class="modal-overlay" id="checkoutModal">
+        <div class="modal-content">
+            <button class="back-btn" onclick="closeModal('checkoutModal')"><i class="fas fa-arrow-left"></i> Back</button>
+            <h2 class="modal-title">Complete Purchase</h2>
+            <form id="checkoutForm">
+                <div class="form-group">
+                    <label>Selected Website</label>
+                    <input type="text" id="checkoutWebName" readonly style="background: rgba(0,0,0,0.05); font-weight:bold;">
+                </div>
+                <div class="form-group">
+                    <label>Your Email ID</label>
+                    <input type="email" id="checkoutEmail" required>
+                </div>
+                <div class="form-group">
+                    <label>WhatsApp Number</label>
+                    <input type="tel" id="checkoutPhone" required>
+                </div>
+                <div class="form-group">
+                    <label>Any Custom Requirements?</label>
+                    <textarea id="checkoutFeatures" rows="3"></textarea>
+                </div>
+                <input type="hidden" id="checkoutPayLink">
+                <button type="submit" class="submit-btn"><i class="fas fa-lock"></i> Submit & Pay</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. THEME TOGGLE
+        // ==========================================
+        const themeBtn = document.getElementById('theme-toggle');
+        const htmlDoc = document.documentElement;
+        themeBtn.addEventListener('click', () => {
+            if (htmlDoc.getAttribute('data-theme') === 'light') {
+                htmlDoc.setAttribute('data-theme', 'dark');
+                themeBtn.classList.replace('fa-moon', 'fa-sun');
+            } else {
+                htmlDoc.setAttribute('data-theme', 'light');
+                themeBtn.classList.replace('fa-sun', 'fa-moon');
+            }
+        });
+
+        // ==========================================
+        // 2. DATA STORAGE (LOCAL OR FIREBASE LIVE)
+        // ==========================================
+        let websiteDB = [];
+        let ordersDB = [];
+        let currentCategory = 'All';
+        
+        // Default LocalStorage data initialization
+        if (!localStorage.getItem('myWebsites')) {
+            localStorage.setItem('myWebsites', JSON.stringify([
+                { id: 1, title: 'KartPro Store', category: 'E-commerce', oldPrice: 4999, newPrice: 1999, preview: '#', payLink: '#', bgClass: 'bg-1', image: null }
+            ]));
+        }
+        if (!localStorage.getItem('myOrders')) { localStorage.setItem('myOrders', JSON.stringify([])); }
+        if (!localStorage.getItem('adminPin')) { localStorage.setItem('adminPin', 'admin123'); }
+
+        // Firebase Initialization Logic
+        let fbConfigRaw = localStorage.getItem('fbConfig');
+        let isFirebaseLive = false;
+        let dbRef = null;
+
+        if (fbConfigRaw) {
+            try {
+                let fbConfig = JSON.parse(fbConfigRaw);
+                firebase.initializeApp(fbConfig);
+                dbRef = firebase.database();
+                isFirebaseLive = true;
+                document.getElementById('syncStatus').innerText = "🟢 (Live)";
+                
+                // Realtime Sync Listener
+                dbRef.ref('bajarData').on('value', (snapshot) => {
+                    if (snapshot.exists()) {
+                        let data = snapshot.val();
+                        websiteDB = data.websites || [];
+                        ordersDB = data.orders || [];
+                        renderWebsites();
+                        renderOrders();
+                    }
+                });
+            } catch (e) {
+                console.error("Firebase Config Error:", e);
+                initLocalData();
+            }
+        } else {
+            initLocalData();
+        }
+
+        function initLocalData() {
+            document.getElementById('syncStatus').innerText = "🔴 (Offline)";
+            websiteDB = JSON.parse(localStorage.getItem('myWebsites'));
+            ordersDB = JSON.parse(localStorage.getItem('myOrders'));
+            renderWebsites();
+        }
+
+        // Master Save Function (Decides Local vs Live)
+        function masterSave() {
+            if (isFirebaseLive) {
+                dbRef.ref('bajarData').set({ websites: websiteDB, orders: ordersDB });
+            } else {
+                localStorage.setItem('myWebsites', JSON.stringify(websiteDB));
+                localStorage.setItem('myOrders', JSON.stringify(ordersDB));
+            }
+            renderWebsites();
+        }
+
+        // ==========================================
+        // 3. UI RENDER & FILTER FUNCTIONS
+        // ==========================================
+        function filterCategory(cat) {
+            currentCategory = cat;
+            // Update Chip UI
+            document.querySelectorAll('.category-chip').forEach(chip => {
+                chip.classList.remove('active');
+                if (chip.innerText === cat || (cat==='All' && chip.innerText==='All Templates')) {
+                    chip.classList.add('active');
+                }
+            });
+            renderWebsites();
+        }
+
+        function renderWebsites() {
+            const grid = document.getElementById('productGrid');
+            grid.innerHTML = ''; 
+            
+            let filteredDB = currentCategory === 'All' ? websiteDB : websiteDB.filter(w => w.category === currentCategory);
+
+            if(filteredDB.length === 0) {
+                grid.innerHTML = '<p style="color:gray;">No templates in this category yet.</p>';
+                return;
+            }
+
+            filteredDB.forEach(web => {
+                let oldP = web.oldPrice ? `<span class="old-price">₹${web.oldPrice}</span>` : '';
+                let imgContent = web.image 
+                    ? `<div class="product-img" style="background-image: url('${web.image}');"><span class="tag">${web.category}</span></div>`
+                    : `<div class="product-img ${web.bgClass}"><span class="tag">${web.category}</span><i class="fas fa-laptop-code"></i></div>`;
+
+                grid.innerHTML += `
+                    <div class="product-card glass">
+                        ${imgContent}
+                        <h3 class="product-title">${web.title}</h3>
+                        <div class="product-price">₹${web.newPrice} ${oldP}</div>
+                        <div class="card-buttons">
+                            <button class="btn btn-demo" onclick="window.open('${web.preview}', '_blank')"><i class="fas fa-play"></i> Demo</button>
+                            <button class="btn btn-buy" onclick="openCheckout('${web.title}', '${web.payLink}')"><i class="fas fa-cart-plus"></i> Buy</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // ==========================================
+        // 4. CHECKOUT & ORDER SYSTEM
+        // ==========================================
+        function openCheckout(title, payLink) {
+            document.getElementById('checkoutWebName').value = title;
+            document.getElementById('checkoutPayLink').value = payLink;
+            openModal('checkoutModal');
+        }
+
+        document.getElementById('checkoutForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            let newOrder = {
+                id: Date.now(),
+                webName: document.getElementById('checkoutWebName').value,
+                email: document.getElementById('checkoutEmail').value,
+                phone: document.getElementById('checkoutPhone').value,
+                req: document.getElementById('checkoutFeatures').value || "None",
+                date: new Date().toLocaleString()
+            };
+            
+            ordersDB.unshift(newOrder); // Add to top
+            masterSave();
+            
+            let paymentUrl = document.getElementById('checkoutPayLink').value;
+            closeModal('checkoutModal');
+            this.reset(); 
+            
+            alert("Order Request Sent to Admin! Redirecting to Payment...");
+            window.open(paymentUrl, '_blank');
+        });
+
+        // ==========================================
+        // 5. ADMIN PANEL LOGIC
+        // ==========================================
+        document.getElementById('openAdminBtn').addEventListener('click', () => {
+            let savedPin = localStorage.getItem('adminPin') || 'admin123';
+            let enteredPin = prompt("Enter Admin PIN:");
+            if (enteredPin === savedPin) {
+                openModal('adminModal');
+                renderOrders();
+                if(fbConfigRaw) { document.getElementById('firebaseConfigInput').value = fbConfigRaw; }
+            } else if (enteredPin !== null) {
+                alert("Incorrect PIN!");
+            }
+        });
+
+        function switchAdminTab(tabId) {
+            document.querySelectorAll('.admin-section').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.admin-tab').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // Image Preview Logic
+        let base64Image = null;
+        document.getElementById('addImage').addEventListener('change', function(e) {
+            let file = e.target.files[0];
+            if (file) {
+                let reader = new FileReader();
+                reader.onload = function(event) {
+                    base64Image = event.target.result;
+                    let previewBox = document.getElementById('imgPreviewBox');
+                    previewBox.style.backgroundImage = `url(${base64Image})`;
+                    previewBox.innerText = "";
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Add Website Submit
+        document.getElementById('addWebsiteForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            let bgClasses = ['bg-1', 'bg-2', 'bg-3'];
+            let randomBg = bgClasses[Math.floor(Math.random() * bgClasses.length)];
+
+            const newWeb = {
+                id: Date.now(),
+                title: document.getElementById('addTitle').value,
+                category: document.getElementById('addCategory').value,
+                oldPrice: document.getElementById('addOldPrice').value,
+                newPrice: document.getElementById('addNewPrice').value,
+                preview: document.getElementById('addPreview').value,
+                payLink: document.getElementById('addPayLink').value,
+                bgClass: randomBg,
+                image: base64Image 
+            };
+
+            websiteDB.unshift(newWeb); // Put at top
+            masterSave();
+            
+            alert("Poster & Website Added Successfully!");
+            closeModal('adminModal');
+            this.reset();
+            document.getElementById('imgPreviewBox').style.backgroundImage = "none";
+            document.getElementById('imgPreviewBox').innerText = "No Image Selected";
+            base64Image = null;
+        });
+
+        // Render Orders in Admin
+        function renderOrders() {
+            let container = document.getElementById('ordersContainer');
+            container.innerHTML = '';
+            if (ordersDB.length === 0) {
+                container.innerHTML = '<p style="color:gray; font-size:13px;">No orders yet.</p>';
+                return;
+            }
+            ordersDB.forEach(ord => {
+                container.innerHTML += `
+                    <div class="order-box">
+                        <h4>${ord.webName}</h4>
+                        <p><b>Date:</b> ${ord.date}</p>
+                        <p><b>Email:</b> ${ord.email}</p>
+                        <p><b>Phone:</b> ${ord.phone}</p>
+                        <p><b>Requirements:</b> ${ord.req}</p>
+                    </div>
+                `;
+            });
+        }
+
+        // Change Admin PIN
+        function changeAdminPin() {
+            let newPin = document.getElementById('newAdminPin').value;
+            if (newPin.length > 3) {
+                localStorage.setItem('adminPin', newPin);
+                alert("Admin PIN successfully changed!");
+                document.getElementById('newAdminPin').value = '';
+            } else {
+                alert("PIN must be at least 4 characters long.");
+            }
+        }
+
+        // Save Firebase Config (For Live Updates)
+        function saveFirebaseConfig() {
+            let configText = document.getElementById('firebaseConfigInput').value;
+            if(configText.includes('apiKey')) {
+                localStorage.setItem('fbConfig', configText);
+                alert("Firebase Connected! Reloading app to go Live...");
+                location.reload();
+            } else {
+                alert("Invalid Firebase Config JSON.");
+            }
+        }
+
+        // Helper functions
+        function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+    </script>
+</body>
+</html>
